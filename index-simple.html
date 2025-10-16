@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>交互式数据可视化展示</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+        }
+        
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+        
+        .chart-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 30px;
+        }
+        
+        .chart-card {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            transition: transform 0.3s ease;
+        }
+        
+        .chart-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .chart-title {
+            font-size: 1.4rem;
+            margin-bottom: 15px;
+            color: #333;
+            text-align: center;
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 300px;
+        }
+        
+        .import-btn {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border: none;
+            border-radius: 50%;
+            color: white;
+            font-size: 1.5rem;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            transition: all 0.3s ease;
+            z-index: 1000;
+        }
+        
+        .import-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+        }
+        
+        @media (max-width: 768px) {
+            .chart-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .chart-card {
+                padding: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📊 数据可视化展示平台</h1>
+            <p>现代化交互式图表展示，支持自定义数据导入</p>
+        </div>
+        
+        <div class="chart-grid">
+            <div class="chart-card">
+                <h3 class="chart-title">📈 销售趋势图</h3>
+                <div class="chart-container">
+                    <canvas id="salesChart"></canvas>
+                </div>
+            </div>
+            
+            <div class="chart-card">
+                <h3 class="chart-title">📊 产品销量对比</h3>
+                <div class="chart-container">
+                    <canvas id="productChart"></canvas>
+                </div>
+            </div>
+            
+            <div class="chart-card">
+                <h3 class="chart-title">🥧 市场份额分布</h3>
+                <div class="chart-container">
+                    <canvas id="marketChart"></canvas>
+                </div>
+            </div>
+            
+            <div class="chart-card">
+                <h3 class="chart-title">🎯 用户分布散点图</h3>
+                <div class="chart-container">
+                    <canvas id="userChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <button class="import-btn" onclick="openImportDialog()" title="导入数据">
+        📊
+    </button>
+    
+    <script>
+        // 示例数据
+        const sampleData = {
+            sales: {
+                labels: ['1月', '2月', '3月', '4月', '5月', '6月'],
+                data: [12000, 19000, 15000, 25000, 22000, 30000]
+            },
+            products: {
+                labels: ['iPhone', '华为', '小米', 'OPPO', 'vivo'],
+                data: [45, 32, 28, 20, 15]
+            },
+            market: {
+                labels: ['移动端', '桌面端', '平板端', '其他'],
+                data: [65, 25, 8, 2],
+                colors: ['#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0']
+            },
+            users: [
+                {x: 20, y: 30}, {x: 25, y: 35}, {x: 30, y: 40},
+                {x: 35, y: 25}, {x: 40, y: 45}, {x: 45, y: 35},
+                {x: 50, y: 50}, {x: 55, y: 30}, {x: 60, y: 40}
+            ]
+        };
+        
+        // 初始化图表
+        function initCharts() {
+            // 销售趋势图
+            new Chart(document.getElementById('salesChart'), {
+                type: 'line',
+                data: {
+                    labels: sampleData.sales.labels,
+                    datasets: [{
+                        label: '销售额',
+                        data: sampleData.sales.data,
+                        borderColor: '#667eea',
+                        backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+            
+            // 产品销量对比
+            new Chart(document.getElementById('productChart'), {
+                type: 'bar',
+                data: {
+                    labels: sampleData.products.labels,
+                    datasets: [{
+                        label: '销量',
+                        data: sampleData.products.data,
+                        backgroundColor: [
+                            'rgba(255, 99, 132, 0.8)',
+                            'rgba(54, 162, 235, 0.8)',
+                            'rgba(255, 206, 86, 0.8)',
+                            'rgba(75, 192, 192, 0.8)',
+                            'rgba(153, 102, 255, 0.8)'
+                        ],
+                        borderColor: [
+                            'rgba(255, 99, 132, 1)',
+                            'rgba(54, 162, 235, 1)',
+                            'rgba(255, 206, 86, 1)',
+                            'rgba(75, 192, 192, 1)',
+                            'rgba(153, 102, 255, 1)'
+                        ],
+                        borderWidth: 2,
+                        borderRadius: 5
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+            
+            // 市场份额饼图
+            new Chart(document.getElementById('marketChart'), {
+                type: 'doughnut',
+                data: {
+                    labels: sampleData.market.labels,
+                    datasets: [{
+                        data: sampleData.market.data,
+                        backgroundColor: sampleData.market.colors,
+                        borderColor: '#fff',
+                        borderWidth: 3
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+            
+            // 用户分布散点图
+            new Chart(document.getElementById('userChart'), {
+                type: 'scatter',
+                data: {
+                    datasets: [{
+                        label: '用户分布',
+                        data: sampleData.users,
+                        backgroundColor: 'rgba(102, 126, 234, 0.8)',
+                        borderColor: '#667eea',
+                        borderWidth: 2,
+                        pointRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        x: {
+                            title: {
+                                display: true,
+                                text: '年龄'
+                            }
+                        },
+                        y: {
+                            title: {
+                                display: true,
+                                text: '活跃度'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        // 打开导入对话框
+        function openImportDialog() {
+            alert('数据导入功能开发中...\n\n您可以：\n1. 上传CSV文件\n2. 粘贴数据\n3. 选择示例数据\n\n敬请期待完整版本！');
+        }
+        
+        // 页面加载完成后初始化图表
+        document.addEventListener('DOMContentLoaded', function() {
+            setTimeout(initCharts, 500);
+        });
+    </script>
+</body>
+</html>

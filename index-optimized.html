@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>交互式数据可视化展示平台</title>
+    <meta name="description" content="现代化交互式数据可视化平台，支持多种图表类型和数据导入功能">
+    
+    <!-- 预加载关键资源 -->
+    <link rel="preload" href="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.js" as="script">
+    <link rel="preload" href="https://d3js.org/d3.v7.min.js" as="script">
+    
+    <!-- 内联关键CSS -->
+    <style>
+        /* 关键渲染路径CSS */
+        :root {
+            --primary-color: #667eea;
+            --secondary-color: #764ba2;
+            --accent-color: #f093fb;
+            --text-color: #2d3748;
+            --text-light: #718096;
+            --bg-color: #f7fafc;
+            --card-bg: #ffffff;
+            --border-color: #e2e8f0;
+            --shadow: 0 10px 25px rgba(0,0,0,0.1);
+            --shadow-hover: 0 20px 40px rgba(0,0,0,0.15);
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: var(--text-color);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+        
+        /* 加载指示器 */
+        .loading-indicator {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255,255,255,0.95);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            backdrop-filter: blur(10px);
+        }
+        
+        .loading-spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid var(--primary-color);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .loading-text {
+            margin-top: 20px;
+            font-size: 16px;
+            color: var(--text-light);
+        }
+        
+        /* 导航栏 */
+        .navbar {
+            background: rgba(255,255,255,0.95);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border-color);
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+            padding: 1rem 0;
+        }
+        
+        .nav-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .nav-brand {
+            font-size: 1.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .nav-menu {
+            display: flex;
+            list-style: none;
+            gap: 2rem;
+        }
+        
+        .nav-link {
+            text-decoration: none;
+            color: var(--text-color);
+            font-weight: 500;
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+        }
+        
+        .nav-link:hover {
+            background: var(--primary-color);
+            color: white;
+            transform: translateY(-2px);
+        }
+        
+        .import-data-link {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white !important;
+            padding: 0.5rem 1.5rem;
+            border-radius: 25px;
+        }
+        
+        .import-data-link:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow);
+        }
+        
+        /* 主要内容区域 */
+        .main-content {
+            margin-top: 100px;
+            padding: 2rem 0;
+        }
+        
+        .hero-section {
+            text-align: center;
+            padding: 4rem 0;
+            color: white;
+        }
+        
+        .hero-title {
+            font-size: 3rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .hero-subtitle {
+            font-size: 1.2rem;
+            opacity: 0.9;
+            margin-bottom: 2rem;
+        }
+        
+        /* 统计卡片 */
+        .stats-section {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 2rem;
+            margin: 4rem 0;
+        }
+        
+        .stat-card {
+            background: var(--card-bg);
+            padding: 2rem;
+            border-radius: 16px;
+            box-shadow: var(--shadow);
+            text-align: center;
+            transition: transform 0.3s ease;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .stat-number {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--primary-color);
+            display: block;
+        }
+        
+        .stat-label {
+            color: var(--text-light);
+            margin-top: 0.5rem;
+        }
+        
+        /* 图表网格 */
+        .charts-section {
+            background: var(--bg-color);
+            padding: 4rem 0;
+            border-radius: 32px 32px 0 0;
+            margin-top: 2rem;
+        }
+        
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+            gap: 3rem;
+            margin-top: 3rem;
+        }
+        
+        .chart-card {
+            background: var(--card-bg);
+            border-radius: 20px;
+            padding: 2rem;
+            box-shadow: var(--shadow);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .chart-card:hover {
+            transform: translateY(-10px);
+            box-shadow: var(--shadow-hover);
+        }
+        
+        .chart-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--primary-color), var(--secondary-color));
+        }
+        
+        .chart-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            color: var(--text-color);
+        }
+        
+        .chart-description {
+            color: var(--text-light);
+            margin-bottom: 2rem;
+            font-size: 0.95rem;
+        }
+        
+        .chart-controls {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+        }
+        
+        .btn {
+            padding: 0.5rem 1rem;
+            border: none;
+            border-radius: 8px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.9rem;
+        }
+        
+        .btn-primary {
+            background: var(--primary-color);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: var(--secondary-color);
+            transform: translateY(-2px);
+        }
+        
+        .btn-secondary {
+            background: var(--bg-color);
+            color: var(--text-color);
+            border: 1px solid var(--border-color);
+        }
+        
+        .btn-secondary:hover {
+            background: var(--primary-color);
+            color: white;
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 400px;
+            margin-top: 1rem;
+        }
+        
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            .hero-title {
+                font-size: 2rem;
+            }
+            
+            .charts-grid {
+                grid-template-columns: 1fr;
+                gap: 2rem;
+            }
+            
+            .chart-card {
+                padding: 1.5rem;
+            }
+            
+            .chart-container {
+                height: 300px;
+            }
+            
+            .nav-menu {
+                display: none;
+            }
+        }
+        
+        /* 浮动按钮 */
+        .floating-btn {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            border: none;
+            border-radius: 50%;
+            color: white;
+            font-size: 24px;
+            cursor: pointer;
+            box-shadow: var(--shadow);
+            transition: all 0.3s ease;
+            z-index: 1000;
+        }
+        
+        .floating-btn:hover {
+            transform: scale(1.1);
+            box-shadow: var(--shadow-hover);
+        }
+    </style>
+</head>
+<body>
+    <!-- 加载指示器 -->
+    <div id="loadingIndicator" class="loading-indicator">
+        <div class="loading-spinner"></div>
+        <div class="loading-text">正在加载数据可视化平台...</div>
+    </div>
+
+    <!-- 导航栏 -->
+    <nav class="navbar">
+        <div class="container">
+            <div class="nav-container">
+                <div class="nav-brand">📊 DataViz Pro</div>
+                <ul class="nav-menu" id="navMenu">
+                    <li><a href="#home" class="nav-link">首页</a></li>
+                    <li><a href="#charts" class="nav-link">图表展示</a></li>
+                    <li><a href="#stats" class="nav-link">数据统计</a></li>
+                    <li><a href="#import" class="nav-link import-data-link">📥 导入数据</a></li>
+                </ul>
+                <button class="hamburger" id="hamburger">☰</button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 主要内容 -->
+    <main class="main-content">
+        <!-- 首页区域 -->
+        <section id="home" class="hero-section">
+            <div class="container">
+                <h1 class="hero-title">交互式数据可视化平台</h1>
+                <p class="hero-subtitle">现代化的数据展示解决方案，支持多种图表类型和自定义数据导入</p>
+                
+                <!-- 统计卡片 -->
+                <div id="stats" class="stats-section">
+                    <div class="stat-card">
+                        <span class="stat-number" data-target="10">0</span>
+                        <div class="stat-label">图表类型</div>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-number" data-target="1000">0</span>
+                        <div class="stat-label">数据点</div>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-number" data-target="15">0</span>
+                        <div class="stat-label">交互功能</div>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-number" data-target="100">0</span>
+                        <div class="stat-label">响应速度(ms)</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 图表展示区域 -->
+        <section id="charts" class="charts-section">
+            <div class="container">
+                <h2 style="text-align: center; font-size: 2.5rem; margin-bottom: 1rem; color: var(--text-color);">📊 数据可视化展示</h2>
+                <p style="text-align: center; color: var(--text-light); margin-bottom: 3rem;">探索多种交互式图表类型，体验现代化的数据可视化效果</p>
+                
+                <div class="charts-grid">
+                    <!-- 温度折线图 -->
+                    <div class="chart-card">
+                        <h3 class="chart-title">📈 未来15天气温预测</h3>
+                        <p class="chart-description">展示最高温和最低温的变化趋势，支持数据集切换</p>
+                        <div class="chart-controls">
+                            <button class="btn btn-primary" onclick="toggleTemperatureDataset()">切换数据集</button>
+                            <button class="btn btn-secondary" onclick="exportChart('temperatureChart')">导出图片</button>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="temperatureChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- 阿里巴巴GMV柱形图 -->
+                    <div class="chart-card">
+                        <h3 class="chart-title">📊 阿里巴巴GMV统计</h3>
+                        <p class="chart-description">历年GMV增长趋势，带动画重播和导出功能</p>
+                        <div class="chart-controls">
+                            <button class="btn btn-primary" onclick="replayAnimation('alibabaChart')">重播动画</button>
+                            <button class="btn btn-secondary" onclick="exportChart('alibabaChart')">导出图片</button>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="alibabaChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- 网购替代率条形图 -->
+                    <div class="chart-card">
+                        <h3 class="chart-title">📋 网购替代率分析</h3>
+                        <p class="chart-description">各品类商品的网购替代率，支持排序切换</p>
+                        <div class="chart-controls">
+                            <button class="btn btn-primary" onclick="sortSubstitutionData('asc')">升序</button>
+                            <button class="btn btn-primary" onclick="sortSubstitutionData('desc')">降序</button>
+                            <button class="btn btn-secondary" onclick="exportChart('substitutionChart')">导出图片</button>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="substitutionChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- 物流费用堆积面积图 -->
+                    <div class="chart-card">
+                        <h3 class="chart-title">📦 物流费用统计</h3>
+                        <p class="chart-description">三家物流公司的月度费用对比</p>
+                        <div class="chart-controls">
+                            <button class="btn btn-primary" onclick="toggleLogisticsCompany('A')">公司A</button>
+                            <button class="btn btn-primary" onclick="toggleLogisticsCompany('B')">公司B</button>
+                            <button class="btn btn-primary" onclick="toggleLogisticsCompany('C')">公司C</button>
+                            <button class="btn btn-secondary" onclick="exportChart('logisticsChart')">导出图片</button>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="logisticsChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- 支付宝账单饼图 -->
+                    <div class="chart-card">
+                        <h3 class="chart-title">💰 支付宝账单分析</h3>
+                        <p class="chart-description">消费类别分布，可切换饼图/圆环图</p>
+                        <div class="chart-controls">
+                            <button class="btn btn-primary" onclick="toggleAlipayChartType()">切换图表类型</button>
+                            <button class="btn btn-secondary" onclick="exportChart('alipayChart')">导出图片</button>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="alipayChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- 汽车速度散点图 -->
+                    <div class="chart-card">
+                        <h3 class="chart-title">🚗 速度与制动距离</h3>
+                        <p class="chart-description">汽车速度与制动距离的关系分析</p>
+                        <div class="chart-controls">
+                            <button class="btn btn-primary" onclick="toggleTrendLine()">显示/隐藏趋势线</button>
+                            <button class="btn btn-secondary" onclick="exportChart('speedChart')">导出图片</button>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="speedChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- 美国城市气泡图 -->
+                    <div class="chart-card">
+                        <h3 class="chart-title">🏙️ 美国城市人口分布</h3>
+                        <p class="chart-description">基于地理位置的城市人口气泡图</p>
+                        <div class="chart-controls">
+                            <label>人口过滤: <input type="range" id="populationSlider" min="1000000" max="10000000" step="500000" value="1000000" oninput="filterCitiesByPopulation(this.value)"></label>
+                            <button class="btn btn-secondary" onclick="exportChart('citiesChart')">导出图片</button>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="citiesChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- 数据分布直方图 -->
+                    <div class="chart-card">
+                        <h3 class="chart-title">📈 数据分布直方图</h3>
+                        <p class="chart-description">随机数据的分布情况</p>
+                        <div class="chart-controls">
+                            <label>分组数: <input type="range" id="binsSlider" min="10" max="50" step="5" value="20" oninput="updateHistogramBins(this.value)"></label>
+                            <button class="btn btn-secondary" onclick="exportChart('histogramChart')">导出图片</button>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="histogramChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- 霍兰德职业兴趣雷达图 -->
+                    <div class="chart-card">
+                        <h3 class="chart-title">🎯 霍兰德职业兴趣测试</h3>
+                        <p class="chart-description">六维职业兴趣雷达图分析</p>
+                        <div class="chart-controls">
+                            <button class="btn btn-primary" onclick="switchRadarPerson(1)">测试者1</button>
+                            <button class="btn btn-primary" onclick="switchRadarPerson(2)">测试者2</button>
+                            <button class="btn btn-primary" onclick="switchRadarPerson(3)">测试者3</button>
+                            <button class="btn btn-secondary" onclick="exportChart('radarChart')">导出图片</button>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="radarChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- 发电量箱形图 -->
+                    <div class="chart-card">
+                        <h3 class="chart-title">⚡ 发电量统计</h3>
+                        <p class="chart-description">2017-2018年发电量分布箱形图</p>
+                        <div class="chart-controls">
+                            <button class="btn btn-secondary" onclick="exportBoxplot()">导出图片</button>
+                        </div>
+                        <div class="chart-container">
+                            <div id="boxplotChart"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- 浮动按钮 -->
+    <button class="floating-btn" onclick="openDataImport()" title="导入数据">📥</button>
+
+    <!-- 延迟加载外部脚本 -->
+    <script>
+        // 延迟加载策略
+        document.addEventListener('DOMContentLoaded', function() {
+            // 先加载Chart.js
+            loadScript('https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.js', function() {
+                // Chart.js加载完成后加载D3.js
+                loadScript('https://d3js.org/d3.v7.min.js', function() {
+                    // 最后加载主要脚本
+                    loadScript('script-optimized.js');
+                });
+            });
+        });
+        
+        function loadScript(src, callback) {
+            const script = document.createElement('script');
+            script.src = src;
+            script.onload = callback || function() {};
+            script.onerror = function() {
+                console.error('Failed to load script:', src);
+                if (callback) callback();
+            };
+            document.head.appendChild(script);
+        }
+        
+        // 临时函数，在主脚本加载前提供基本功能
+        function openDataImport() {
+            alert('数据导入功能正在加载中，请稍候...');
+        }
+    </script>
+</body>
+</html>

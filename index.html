@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>交互式数据可视化展示</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="styles-responsive.css">
+    <link rel="stylesheet" href="data-import.css">
+    <link rel="stylesheet" href="data-import-styles.css">
+    <!-- 引入Chart.js和D3.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <!-- 引入动画库 -->
+    <script src="https://cdn.jsdelivr.net/npm/animejs@3.2.1/lib/anime.min.js"></script>
+</head>
+<body>
+    <div id="app">
+        <!-- 导航栏 -->
+        <nav class="navbar">
+            <div class="nav-container">
+                <h1 class="nav-title">📊 交互式数据可视化</h1>
+                <div class="nav-menu" id="navMenu">
+                    <a href="#line-charts" class="nav-link">折线图</a>
+                    <a href="#bar-charts" class="nav-link">柱形图</a>
+                    <a href="#area-charts" class="nav-link">面积图</a>
+                    <a href="#pie-charts" class="nav-link">饼图</a>
+                    <a href="#scatter-plots" class="nav-link">散点图</a>
+                    <a href="#other-charts" class="nav-link">其他图表</a>
+                    <a href="#" class="nav-link import-link" onclick="dataImporter.openModal()">📥 导入数据</a>
+                </div>
+                <div class="hamburger" id="hamburger">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </div>
+            </div>
+        </nav>
+
+        <!-- 主要内容 -->
+        <main class="main-content">
+            <!-- 欢迎区域 -->
+            <section class="hero">
+                <div class="hero-content">
+                    <h2>数据可视化交互式展示</h2>
+                    <p>探索各种图表类型，体验交互式数据分析</p>
+                    <div class="hero-stats">
+                        <div class="stat-item">
+                            <span class="stat-number" data-target="10">0</span>
+                            <span class="stat-label">图表类型</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-number" data-target="15">0</span>
+                            <span class="stat-label">交互示例</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-number" data-target="100">0</span>
+                            <span class="stat-label">响应式设计</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 折线图区域 -->
+            <section id="line-charts" class="chart-section">
+                <div class="section-header">
+                    <h2>📈 折线图</h2>
+                    <p>展示数据随时间的变化趋势</p>
+                </div>
+                
+                <div class="chart-grid">
+                    <!-- 温度变化图 -->
+                    <div class="chart-card">
+                        <div class="card-header">
+                            <h3>未来15天气温预测</h3>
+                            <div class="chart-controls">
+                                <button class="control-btn" onclick="toggleDataset('temperature', 'max')">最高温</button>
+                                <button class="control-btn" onclick="toggleDataset('temperature', 'min')">最低温</button>
+                                <button class="control-btn active" onclick="toggleDataset('temperature', 'both')">全部</button>
+                            </div>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="temperatureChart"></canvas>
+                        </div>
+                        <div class="chart-info">
+                            <p>点击图例或按钮切换显示数据，拖拽可缩放查看详细信息</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 柱形图区域 -->
+            <section id="bar-charts" class="chart-section">
+                <div class="section-header">
+                    <h2>📊 柱形图与条形图</h2>
+                    <p>比较不同类别的数据大小</p>
+                </div>
+                
+                <div class="chart-grid">
+                    <!-- 阿里巴巴GMV -->
+                    <div class="chart-card">
+                        <div class="card-header">
+                            <h3>阿里巴巴淘宝天猫GMV (2013-2019)</h3>
+                            <div class="chart-controls">
+                                <button class="control-btn" onclick="animateChart('alibabaChart')">🎬 重播动画</button>
+                                <button class="control-btn" onclick="exportChart('alibabaChart')">📥 导出图片</button>
+                            </div>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="alibabaChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- 网购替代率 -->
+                    <div class="chart-card">
+                        <div class="card-header">
+                            <h3>各商品网购替代率</h3>
+                            <div class="chart-controls">
+                                <button class="control-btn" onclick="sortChart('substitutionChart', 'asc')">↗ 升序</button>
+                                <button class="control-btn" onclick="sortChart('substitutionChart', 'desc')">↙ 降序</button>
+                            </div>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="substitutionChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 面积图区域 -->
+            <section id="area-charts" class="chart-section">
+                <div class="section-header">
+                    <h2>🏔️ 堆积面积图</h2>
+                    <p>展示数据的累积效果和组成部分</p>
+                </div>
+                
+                <div class="chart-grid">
+                    <div class="chart-card">
+                        <div class="card-header">
+                            <h3>物流费用统计</h3>
+                            <div class="chart-controls">
+                                <button class="control-btn" onclick="toggleCompany('logistics', 'A')">公司A</button>
+                                <button class="control-btn" onclick="toggleCompany('logistics', 'B')">公司B</button>
+                                <button class="control-btn" onclick="toggleCompany('logistics', 'C')">公司C</button>
+                            </div>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="logisticsChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 饼图区域 -->
+            <section id="pie-charts" class="chart-section">
+                <div class="section-header">
+                    <h2>🥧 饼图与圆环图</h2>
+                    <p>显示数据的比例关系</p>
+                </div>
+                
+                <div class="chart-grid">
+                    <div class="chart-card">
+                        <div class="card-header">
+                            <h3>支付宝月账单分析</h3>
+                            <div class="chart-controls">
+                                <button class="control-btn" onclick="toggleChartType('alipayChart', 'pie')">饼图</button>
+                                <button class="control-btn" onclick="toggleChartType('alipayChart', 'doughnut')">圆环图</button>
+                            </div>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="alipayChart"></canvas>
+                        </div>
+                        <div class="chart-legend" id="alipayLegend"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 散点图区域 -->
+            <section id="scatter-plots" class="chart-section">
+                <div class="section-header">
+                    <h2>🎯 散点图</h2>
+                    <p>探索变量间的相关关系</p>
+                </div>
+                
+                <div class="chart-grid">
+                    <div class="chart-card">
+                        <div class="card-header">
+                            <h3>汽车速度与制动距离关系</h3>
+                            <div class="chart-controls">
+                                <button class="control-btn" onclick="addTrendLine('speedChart')">📈 添加趋势线</button>
+                                <button class="control-btn" onclick="toggleAnimation('speedChart')">✨ 动画效果</button>
+                            </div>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="speedChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- 美国城市分布 -->
+                    <div class="chart-card">
+                        <div class="card-header">
+                            <h3>美国主要城市人口分布</h3>
+                            <div class="chart-controls">
+                                <input type="range" id="populationSlider" min="0" max="10000000" value="0" 
+                                       onchange="filterByPopulation(this.value)">
+                                <span id="populationValue">全部城市</span>
+                            </div>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="citiesChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 其他图表区域 -->
+            <section id="other-charts" class="chart-section">
+                <div class="section-header">
+                    <h2>📋 其他图表类型</h2>
+                    <p>直方图、箱形图、雷达图等专业图表</p>
+                </div>
+                
+                <div class="chart-grid">
+                    <!-- 直方图 -->
+                    <div class="chart-card">
+                        <div class="card-header">
+                            <h3>数据分布直方图</h3>
+                            <div class="chart-controls">
+                                <button class="control-btn" onclick="changeBins('histogramChart', 10)">10组</button>
+                                <button class="control-btn" onclick="changeBins('histogramChart', 20)">20组</button>
+                                <button class="control-btn" onclick="changeBins('histogramChart', 30)">30组</button>
+                            </div>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="histogramChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- 雷达图 -->
+                    <div class="chart-card">
+                        <div class="card-header">
+                            <h3>霍兰德职业兴趣测试</h3>
+                            <div class="chart-controls">
+                                <select id="personSelect" onchange="changeRadarData(this.value)">
+                                    <option value="0">测试者1</option>
+                                    <option value="1">测试者2</option>
+                                    <option value="2">测试者3</option>
+                                    <option value="3">测试者4</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="radarChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- 箱形图 -->
+                    <div class="chart-card">
+                        <div class="card-header">
+                            <h3>发电量统计分析</h3>
+                            <div class="chart-controls">
+                                <button class="control-btn" onclick="showStatistics('boxplotChart')">📊 显示统计</button>
+                            </div>
+                        </div>
+                        <div class="chart-container">
+                            <div id="boxplotChart" class="d3-chart"></div>
+                        </div>
+                        <div id="boxplotStats" class="chart-stats"></div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- 页脚 -->
+        <footer class="footer">
+            <div class="footer-content">
+                <p>&copy; 2024 交互式数据可视化平台. 使用现代Web技术构建</p>
+                <div class="footer-links">
+                    <span>技术栈: Chart.js • D3.js • CSS3 • JavaScript ES6+</span>
+                </div>
+            </div>
+        </footer>
+
+        <!-- 加载指示器 -->
+        <div id="loadingIndicator" class="loading-indicator">
+            <div class="spinner"></div>
+            <p>正在加载图表...</p>
+        </div>
+
+        <!-- 提示框 -->
+        <div id="tooltip" class="tooltip"></div>
+    </div>
+
+    <!-- 引入脚本文件 -->
+    <script src="data.js"></script>
+    <script src="script.js"></script>
+    <script src="interactions.js"></script>
+    <script src="data-import.js"></script>
+    
+    <!-- 数据导入按钮 -->
+    <button class="import-data-btn" onclick="dataImporter.openModal()" title="导入数据">
+        📊
+    </button>
+</body>
+</html>
